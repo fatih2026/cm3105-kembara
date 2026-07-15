@@ -70,10 +70,10 @@ export default function App() {
   const [syncErrorMsg, setSyncErrorMsg] = useState<string | null>(null);
   const [webAppUrl, setWebAppUrl] = useState<string>(() => {
     const saved = localStorage.getItem('kembara_web_app_url');
-    const targetUrl = 'https://script.google.com/macros/s/AKfycbVAbVrkoRr2xR_GoQ1bDryNEzZUJW2lA5Md0uHpWOJKVebUvbcSIdzbS0x1QJYZ-VH/exec';
+    const targetUrl = 'https://script.google.com/macros/s/AKfycby9pHrnHeXk_E9cEDLHGddI0l2d3baNE5HmYUmaqRzXcZ8NKYQVtmL2iCCoIYZu9LgD/exec';
     
-    // If there is no saved URL, or it is the old default URL, or it doesn't match the target URL, migrate/force it
-    if (!saved || saved.includes('AKfycbwyBmSeMgCkJ') || saved !== targetUrl) {
+    // If there is no saved URL or it doesn't match the new target URL, migrate/force it
+    if (!saved || saved !== targetUrl) {
       localStorage.setItem('kembara_web_app_url', targetUrl);
       return targetUrl;
     }
