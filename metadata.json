@@ -1,0 +1,6 @@
+{
+  "name": "Monitoring Persiapan KEMBARA CM3105",
+  "description": "Aplikasi monitoring persiapan perlengkapan individu dan regu untuk Kembara (Kemah Bela Negara) Group CM3105 dengan sinkronisasi Google Sheets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
