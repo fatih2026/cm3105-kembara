@@ -72,8 +72,9 @@ export default function App() {
     const saved = localStorage.getItem('kembara_web_app_url');
     const targetUrl = 'https://script.google.com/macros/s/AKfycby9pHrnHeXk_E9cEDLHGddI0l2d3baNE5HmYUmaqRzXcZ8NKYQVtmL2iCCoIYZu9LgD/exec';
     
-    // If there is no saved URL or it doesn't match the new target URL, migrate/force it
-    if (!saved || saved !== targetUrl) {
+    // If there is no saved URL, initialize with the default shared target URL.
+    // Otherwise, respect and return the user's custom saved URL.
+    if (saved === null) {
       localStorage.setItem('kembara_web_app_url', targetUrl);
       return targetUrl;
     }
@@ -1763,9 +1764,46 @@ export default function App() {
                               setWebAppUrl(val);
                               localStorage.setItem('kembara_web_app_url', val);
                             }}
-                            placeholder="Masukkan URL Jembatan Apps Script"
+                            placeholder="Masukkan URL Jembatan Apps Script kustom Anda"
                             className="w-full bg-slate-900 text-indigo-300 border border-slate-800 rounded-xl px-3 py-2 text-[11px] font-mono focus:outline-none focus:border-indigo-500 transition-all shadow-inner"
                           />
+                          <div className="flex gap-2 mt-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const defaultUrl = 'https://script.google.com/macros/s/AKfycby9pHrnHeXk_E9cEDLHGddI0l2d3baNE5HmYUmaqRzXcZ8NKYQVtmL2iCCoIYZu9LgD/exec';
+                                setWebAppUrl(defaultUrl);
+                                localStorage.setItem('kembara_web_app_url', defaultUrl);
+                              }}
+                              className="text-[9px] bg-indigo-950/40 hover:bg-indigo-900/40 text-indigo-300 font-bold px-2 py-1 rounded border border-indigo-800/40 transition-colors cursor-pointer"
+                            >
+                              Gunakan URL Default (Demo Bersama)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setWebAppUrl('');
+                                localStorage.setItem('kembara_web_app_url', '');
+                              }}
+                              className="text-[9px] bg-slate-900/60 hover:bg-slate-800 text-slate-400 font-bold px-2 py-1 rounded border border-slate-800 transition-colors cursor-pointer"
+                            >
+                              Kosongkan / Offline
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Penjelasan Edukatif & Solutif tentang Mengapa tidak tersimpan di Sheet Kustom */}
+                        <div className="bg-amber-950/20 border border-amber-900/30 rounded-xl p-3 text-[11px] text-amber-200/90 leading-relaxed font-medium space-y-1.5">
+                          <p className="font-bold text-amber-400 flex items-center gap-1.5">
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                            Mengapa tidak tersimpan di Google Sheet Anda?
+                          </p>
+                          <p>
+                            URL Jembatan bawaan (Default) terikat secara permanen pada spreadsheet demo bersama milik developer. Jika Anda mengisi data di dashboard ini menggunakan URL default tersebut, data hanya akan terkirim ke spreadsheet demo, bukan spreadsheet kustom Anda.
+                          </p>
+                          <p className="text-indigo-300 font-semibold">
+                            💡 SOLUSI: Agar data tersimpan langsung di Google Sheet kustom Anda (seperti link yang Anda berikan), Anda wajib menyalin kode Apps Script di samping kanan, memasangnya di Spreadsheet Anda sendiri, memilih "Deploy as Web App" (Who has access: Anyone), lalu menempelkan URL barunya di atas!
+                          </p>
                         </div>
 
                         <div className="space-y-2 text-xs font-medium text-slate-300 pt-1">
