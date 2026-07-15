@@ -69,7 +69,15 @@ export default function App() {
   });
   const [syncErrorMsg, setSyncErrorMsg] = useState<string | null>(null);
   const [webAppUrl, setWebAppUrl] = useState<string>(() => {
-    return localStorage.getItem('kembara_web_app_url') || 'https://script.google.com/macros/s/AKfycbwyBmSeMgCkJGJBD3r94J5YonutxGzwnZb6zomDNixZgQe47ty-DXUB4UCJk_-V8kgv/exec';
+    const saved = localStorage.getItem('kembara_web_app_url');
+    const targetUrl = 'https://script.google.com/macros/s/AKfycbVAbVrkoRr2xR_GoQ1bDryNEzZUJW2lA5Md0uHpWOJKVebUvbcSIdzbS0x1QJYZ-VH/exec';
+    
+    // If there is no saved URL, or it is the old default URL, or it doesn't match the target URL, migrate/force it
+    if (!saved || saved.includes('AKfycbwyBmSeMgCkJ') || saved !== targetUrl) {
+      localStorage.setItem('kembara_web_app_url', targetUrl);
+      return targetUrl;
+    }
+    return saved;
   });
   const [hasInitialized, setHasInitialized] = useState(false);
 
@@ -98,6 +106,7 @@ export default function App() {
     return localStorage.getItem('kembara_show_apps_script_config') === 'true';
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [fetchTrigger, setFetchTrigger] = useState(0);
 
   // Timer for debounced sync
   const syncTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -173,7 +182,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [webAppUrl]);
+  }, [webAppUrl, fetchTrigger]);
 
   // 3. Automated Google Sheet Sync when checklists/groupItems change (Debounced)
   useEffect(() => {
@@ -201,7 +210,7 @@ export default function App() {
           console.error('Apps Script save error:', err);
           setSyncStatus('error');
         }
-      }, 2000);
+      }, 1000); // 1s debounce for faster real-time sync
 
       return () => {
         if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
@@ -232,7 +241,7 @@ export default function App() {
           handleTokenExpiration();
         }
       }
-    }, 2000); // Wait 2s of idle before sending to Google Sheets
+    }, 1000); // 1s debounce for faster real-time sync
 
     return () => {
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
@@ -500,6 +509,47 @@ export default function App() {
     setTimeout(() => setCopiedScript(false), 2000);
   };
 
+  if (!hasInitialized) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 relative overflow-hidden">
+        {/* Background ambient glows */}
+        <div className="absolute right-0 top-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute left-0 bottom-0 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none"></div>
+        
+        <div className="text-center space-y-6 max-w-sm relative z-10">
+          <div className="relative inline-flex">
+            <div className="p-5 bg-slate-900 border border-slate-800/80 text-indigo-400 rounded-3xl shadow-2xl relative">
+              <Compass className="h-10 w-10 animate-spin text-indigo-400" style={{ animationDuration: '6s' }} />
+            </div>
+            {/* Pulsing indicator dots */}
+            <span className="absolute -top-1 -right-1 flex h-4 w-4">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-4 w-4 bg-indigo-500"></span>
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-xl font-bold font-display text-white tracking-wide uppercase">
+              KEMBARA MONITORING
+            </h2>
+            <p className="text-xs text-slate-400 font-medium leading-relaxed">
+              Menyelaraskan data secara real-time dari Google Sheets. Mohon tunggu sebentar...
+            </p>
+          </div>
+
+          {/* Clean progress line */}
+          <div className="w-48 mx-auto bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800/80">
+            <div className="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 w-full animate-pulse rounded-full"></div>
+          </div>
+          
+          <p className="text-[9px] font-mono text-slate-500 uppercase tracking-widest">
+            GROUP CM3105 • READYNESS SYSTEM
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased pb-20">
       
@@ -544,12 +594,13 @@ export default function App() {
           </div>
           <button 
             onClick={() => {
-              if (user) triggerManualSync();
-              else handleLogin();
+              setSyncStatus('saving');
+              setFetchTrigger(prev => prev + 1);
             }}
-            className="text-rose-600 hover:text-rose-800 font-semibold underline"
+            className="text-rose-600 hover:text-rose-800 font-semibold underline flex items-center gap-1 cursor-pointer"
           >
-            Hubungkan Kembali
+            <RefreshCw className="h-3 w-3 animate-spin" />
+            Coba Hubungkan Lagi
           </button>
         </div>
       )}
@@ -943,9 +994,9 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Table/List of Regu Items */}
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[700px]">
+                {/* 1. Desktop Table View (hidden on mobile/tablet) */}
+                <div className="hidden lg:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-200">
                         <th className="py-4 px-5 text-xs font-bold text-slate-500 uppercase tracking-widest">Nama Barang</th>
@@ -958,7 +1009,7 @@ export default function App() {
                     <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
                       {groupItems
                         .filter(item => item.name.toLowerCase().includes(searchQuery.toLowerCase()))
-                        .map((item, index) => (
+                        .map((item) => (
                           <tr key={item.id} className="hover:bg-slate-50/40 transition-colors">
                             <td className="py-4 px-5">
                               <div className="font-semibold text-slate-800">{item.name}</div>
@@ -1037,6 +1088,107 @@ export default function App() {
                         ))}
                     </tbody>
                   </table>
+                </div>
+
+                {/* 2. Mobile & Tablet Card Layout (hidden on large desktop) */}
+                <div className="block lg:hidden divide-y divide-slate-100 bg-white">
+                  {groupItems
+                    .filter(item => item.name.toLowerCase().includes(searchQuery.toLowerCase()))
+                    .map((item) => (
+                      <div key={item.id} className="p-4 space-y-4 hover:bg-slate-50/20 transition-all">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="space-y-0.5">
+                            <span className="text-[9px] font-mono font-bold text-slate-400 bg-slate-100/80 px-1.5 py-0.5 rounded uppercase">ID: {item.id}</span>
+                            <div className="font-bold text-slate-800 text-sm">{item.name}</div>
+                            <div className="text-[11px] text-slate-500">Jumlah: <span className="font-mono font-bold text-slate-700">{item.qty || 'Secukupnya'}</span></div>
+                          </div>
+                          
+                          {/* Active PIC Badge */}
+                          {item.pic && (
+                            <span className="bg-indigo-50 border border-indigo-100 text-indigo-700 font-extrabold px-2.5 py-1 rounded-full text-[10px] shrink-0">
+                              PIC: {item.pic}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Interactive Status Segmented Button */}
+                        <div className="space-y-1">
+                          <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Status Kesiapan</label>
+                          <div className="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/60 w-full shadow-xs">
+                            <button
+                              onClick={() => {
+                                setGroupItems(prev => prev.map(g => g.id === item.id ? { ...g, status: 'Belum Siap' } : g));
+                              }}
+                              className={`flex-1 text-center py-2 text-[10px] font-extrabold rounded-lg transition-all cursor-pointer ${
+                                item.status === 'Belum Siap'
+                                  ? 'bg-rose-600 text-white shadow-sm'
+                                  : 'text-slate-500 hover:text-slate-850'
+                              }`}
+                            >
+                              Belum
+                            </button>
+                            <button
+                              onClick={() => {
+                                setGroupItems(prev => prev.map(g => g.id === item.id ? { ...g, status: 'Sedang Disiapkan' } : g));
+                              }}
+                              className={`flex-1 text-center py-2 text-[10px] font-extrabold rounded-lg transition-all cursor-pointer ${
+                                item.status === 'Sedang Disiapkan'
+                                  ? 'bg-amber-500 text-white shadow-sm'
+                                  : 'text-slate-500 hover:text-slate-850'
+                              }`}
+                            >
+                              Progres
+                            </button>
+                            <button
+                              onClick={() => {
+                                setGroupItems(prev => prev.map(g => g.id === item.id ? { ...g, status: 'Sudah Siap' } : g));
+                              }}
+                              className={`flex-1 text-center py-2 text-[10px] font-extrabold rounded-lg transition-all cursor-pointer ${
+                                item.status === 'Sudah Siap'
+                                  ? 'bg-indigo-600 text-white shadow-sm'
+                                  : 'text-slate-500 hover:text-slate-850'
+                              }`}
+                            >
+                              Siap
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Interactive PIC and Notes Fields */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                          <div className="space-y-1">
+                            <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Penanggung Jawab (PIC)</label>
+                            <select
+                              value={item.pic}
+                              onChange={(e) => {
+                                const picVal = e.target.value;
+                                setGroupItems(prev => prev.map(g => g.id === item.id ? { ...g, pic: picVal } : g));
+                              }}
+                              className="w-full bg-slate-50/80 border border-slate-200 rounded-xl text-xs p-2.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer text-slate-700"
+                            >
+                              <option value="">-- Tanpa PIC --</option>
+                              {MEMBERS.map(m => (
+                                <option key={m} value={m}>{m}</option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Catatan / Detail</label>
+                            <input
+                              type="text"
+                              value={item.notes || ''}
+                              placeholder="Ketik catatan tambahan..."
+                              onChange={(e) => {
+                                const notesVal = e.target.value;
+                                setGroupItems(prev => prev.map(g => g.id === item.id ? { ...g, notes: notesVal } : g));
+                              }}
+                              className="w-full bg-slate-50/80 border border-slate-200 rounded-xl text-xs p-2.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 text-slate-700 placeholder-slate-400"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                 </div>
 
               </div>
