@@ -22,7 +22,9 @@ import {
   Award,
   Check,
   RotateCcw,
-  Sparkles
+  Sparkles,
+  Share2,
+  Copy
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { User } from 'firebase/auth';
@@ -61,6 +63,14 @@ export default function App() {
 
   // Sheets state
   const [spreadsheetId, setSpreadsheetId] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const sharedSheetId = params.get('sheetId');
+      if (sharedSheetId) {
+        localStorage.setItem('kembara_spreadsheet_id', sharedSheetId);
+        return sharedSheetId;
+      }
+    }
     return localStorage.getItem('kembara_spreadsheet_id');
   });
   const [syncStatus, setSyncStatus] = useState<'idle' | 'saving' | 'synced' | 'error'>('idle');
@@ -69,9 +79,22 @@ export default function App() {
   });
   const [syncErrorMsg, setSyncErrorMsg] = useState<string | null>(null);
   const [webAppUrl, setWebAppUrl] = useState<string>(() => {
+    let sharedBridge: string | null = null;
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      sharedBridge = params.get('bridge') || params.get('webAppUrl');
+      if (sharedBridge) {
+        localStorage.setItem('kembara_web_app_url', sharedBridge);
+      }
+    }
+
     const saved = localStorage.getItem('kembara_web_app_url');
     const targetUrl = 'https://script.google.com/macros/s/AKfycby9pHrnHeXk_E9cEDLHGddI0l2d3baNE5HmYUmaqRzXcZ8NKYQVtmL2iCCoIYZu9LgD/exec';
     
+    if (sharedBridge) {
+      return sharedBridge;
+    }
+
     // If there is no saved URL, initialize with the default shared target URL.
     // Otherwise, respect and return the user's custom saved URL.
     if (saved === null) {
@@ -81,6 +104,21 @@ export default function App() {
     return saved;
   });
   const [hasInitialized, setHasInitialized] = useState(false);
+
+  // Clean up URL query parameters on mount if they were loaded
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('bridge') || params.get('webAppUrl') || params.get('sheetId')) {
+        try {
+          const newUrl = window.location.protocol + '//' + window.location.host + window.location.pathname;
+          window.history.replaceState({ path: newUrl }, '', newUrl);
+        } catch (e) {
+          console.error('Failed to clean up URL parameters:', e);
+        }
+      }
+    }
+  }, []);
 
   // App data state
   const [checklists, setChecklists] = useState<IndividualChecklist[]>(() => {
@@ -1805,6 +1843,32 @@ export default function App() {
                             💡 SOLUSI: Agar data tersimpan langsung di Google Sheet kustom Anda (seperti link yang Anda berikan), Anda wajib menyalin kode Apps Script di samping kanan, memasangnya di Spreadsheet Anda sendiri, memilih "Deploy as Web App" (Who has access: Anyone), lalu menempelkan URL barunya di atas!
                           </p>
                         </div>
+
+                        {/* Salin Link Sinkronisasi Multi-Device */}
+                        {webAppUrl && (
+                          <div className="bg-indigo-950/40 border border-indigo-900/35 rounded-xl p-3 text-[11px] text-indigo-200/90 leading-relaxed font-medium space-y-2">
+                            <p className="font-bold text-indigo-400 flex items-center gap-1.5">
+                              <Share2 className="h-3.5 w-3.5 shrink-0" />
+                              Buka di HP / Device Teman Regu Anda
+                            </p>
+                            <p>
+                              Agar HP atau perangkat teman regu lainnya bisa <span className="text-indigo-300 font-bold">langsung tersambung ke Google Sheet yang sama</span> tanpa harus melakukan copy-paste kode Apps Script lagi, cukup bagikan link kustom di bawah ini!
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const baseUrl = window.location.origin + window.location.pathname;
+                                const shareUrl = `${baseUrl}?bridge=${encodeURIComponent(webAppUrl)}${spreadsheetId ? `&sheetId=${encodeURIComponent(spreadsheetId)}` : ''}`;
+                                navigator.clipboard.writeText(shareUrl);
+                                alert('Link Sinkronisasi Regu berhasil disalin! Kirimkan link ini ke WhatsApp grup regu Anda. Ketika diklik, HP mereka akan langsung otomatis tersambung ke Google Sheet Anda.');
+                              }}
+                              className="w-full flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-1.5 px-3 rounded-lg border border-indigo-500 transition-colors cursor-pointer text-xs shadow-md shadow-indigo-950/40"
+                            >
+                              <Copy className="h-3 w-3" />
+                              Salin Link Sinkronisasi Regu 🧭
+                            </button>
+                          </div>
+                        )}
 
                         <div className="space-y-2 text-xs font-medium text-slate-300 pt-1">
                           <div className="flex justify-between py-1 border-b border-slate-900/60">
